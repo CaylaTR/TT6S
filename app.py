@@ -1,41 +1,22 @@
 
 from flask import Flask, render_template, request, jsonify
-from datetime import datetime
-from email.message import EmailMessage
+from datetime import datetime, timezone
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 from pathlib import Path
-import smtplib
+import json
 import os
 
 app = Flask(__name__)
 
-EMAIL_TO = "keremmcayla@icloud.com"
 BASE_DIR = Path(__file__).resolve().parent
-ENV_FILE = BASE_DIR / ".env"
 
-
-def load_settings():
-    if ENV_FILE.is_file():
-        for line in ENV_FILE.read_text(encoding="utf-8-sig").splitlines():
-            line = line.strip()
-
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-
-            key, value = line.split("=", 1)
-            key = key.strip()
-            value = value.strip().strip('"').strip("'")
-
-            if key and value:
-                os.environ[key] = value
-
-    email_user = os.environ.get("ICLOUD_USER", "").strip()
-    email_password = os.environ.get("ICLOUD_APP_PASSWORD", "").strip()
-
-    return email_user, email_password
-
-
-# Ayarları sadece başlangıçta yükle
-EMAIL_USER, EMAIL_PASSWORD = load_settings()
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+EMAIL_FROM = os.environ.get(
+    "EMAIL_FROM",
+    "TT6S <onboarding@resend.dev>"
+).strip()
+EMAIL_TO = os.environ.get("EMAIL_TO", "").strip()
 
 
 @app.route("/")
@@ -53,65 +34,85 @@ def verify():
             "error": "Consent required"
         }), 400
 
-    if not EMAIL_USER or not EMAIL_PASSWORD:
-        app.logger.error(
-            "Missing settings: user=%s password=%s",
-            bool(EMAIL_USER),
-            bool(EMAIL_PASSWORD)
-        )
+    if not RESEND_API_KEY or not EMAIL_TO:
+        app.logger.error("Resend environment variables are missing.")
         return jsonify({
             "success": False,
             "error": "Email settings missing"
         }), 500
 
     device = data.get("device", "Unknown")
+
     if device not in ("PC", "Mobile"):
         device = "Unknown"
 
-    ip = request.remote_addr or "Unknown"
+    current_time = datetime.now(timezone.utc).strftime(
+        "%d/%m/%Y %H:%M:%S UTC"
+    )
 
-    msg = EmailMessage()
-    msg["Subject"] = "TT6S - New Verification"
-    msg["From"] = f"TT6S <{EMAIL_USER}>"
-    msg["To"] = EMAIL_TO
+    email_data = {
+        "from": EMAIL_FROM,
+        "to": [EMAIL_TO],
+        "subject": "TT6S - New Verification",
+        "text": (
+            "TT6S NEW VERIFICATION\n\n"
+            f"Device: {device}\n"
+            f"Date: {current_time}\n"
+        )
+    }
 
-    msg.set_content(
-        "TT6S NEW VERIFICATION\n\n"
-        f"Device: {device}\n"
-        f"IP Address: {ip}\n"
-        f"Date: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}\n"
+    payload = json.dumps(email_data).encode("utf-8")
+
+    req = Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
     )
 
     try:
-        with smtplib.SMTP(
-            "smtp.mail.me.com",
-            587,
-            timeout=20
-        ) as smtp:
-            smtp.ehlo()
-            smtp.starttls()
-            smtp.ehlo()
-            smtp.login(EMAIL_USER, EMAIL_PASSWORD)
-            smtp.send_message(msg)
+        with urlopen(req, timeout=20) as response:
+            result = json.loads(response.read().decode("utf-8"))
 
-        app.logger.info("TT6S email sent successfully.")
-        return jsonify({"success": True})
+        app.logger.info("Resend email sent successfully.")
 
-    except Exception:
-        app.logger.exception("TT6S email sending failed.")
+        return jsonify({
+            "success": True,
+            "message": "Email sent"
+        })
+
+    except HTTPError as error:
+        error_text = error.read().decode(
+            "utf-8",
+            errors="replace"
+        )
+
+        app.logger.error(
+            "Resend API error: %s - %s",
+            error.code,
+            error_text
+        )
+
         return jsonify({
             "success": False,
             "error": "Email sending failed"
-        }), 500
+        }), 502
+
+    except (URLError, TimeoutError, OSError):
+        app.logger.exception("Resend connection failed.")
+
+        return jsonify({
+            "success": False,
+            "error": "Email service unavailable"
+        }), 502
 
 
 if __name__ == "__main__":
-    print("========== TT6S ==========", flush=True)
-    print("EMAIL USER:", bool(EMAIL_USER), flush=True)
-    print("EMAIL PASSWORD:", bool(EMAIL_PASSWORD), flush=True)
-
     app.run(
-        host="127.0.0.1",
-        port=5000,
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
         debug=False
     )
