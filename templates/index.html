@@ -1,0 +1,551 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TT6S</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: #777;
+    background-image:
+        radial-gradient(circle, #aaa 4px, transparent 5px),
+        radial-gradient(circle, #555 4px, transparent 5px);
+    background-size: 32px 32px;
+    background-position: 0 0, 16px 16px;
+    font-family: "Courier New", monospace;
+}
+
+.window {
+    width: 480px;
+    max-width: 100%;
+    background: #c6c6c6;
+    border: 4px solid #eee;
+    border-right-color: #555;
+    border-bottom-color: #555;
+    box-shadow: 7px 7px 0 #333;
+}
+
+.header {
+    background: #555;
+    color: white;
+    padding: 17px;
+    text-align: center;
+    border-bottom: 4px solid #333;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 36px;
+    letter-spacing: 5px;
+    text-shadow: 3px 3px #222;
+}
+
+.header p {
+    margin: 7px 0 0;
+    font-size: 11px;
+    color: #ddd;
+}
+
+.content {
+    padding: 24px 20px;
+    text-align: center;
+}
+
+.robot, .info-panel {
+    background: #dedede;
+    border: 3px solid white;
+    border-right-color: #777;
+    border-bottom-color: #777;
+    padding: 18px 12px;
+    margin-bottom: 20px;
+}
+
+.robot h2 {
+    margin: 0 0 10px;
+    font-size: 19px;
+    color: #333;
+}
+
+.robot p {
+    font-size: 12px;
+    color: #555;
+    line-height: 1.6;
+}
+
+.verify {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: #eee;
+    border: 3px solid white;
+    border-right-color: #888;
+    border-bottom-color: #888;
+    text-align: left;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.verify input {
+    width: 22px;
+    height: 22px;
+    accent-color: #48a64d;
+    flex: 0 0 auto;
+}
+
+button {
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    color: white;
+    background: #438d43;
+    border: 3px solid #83c783;
+    border-right-color: #225622;
+    border-bottom-color: #225622;
+    cursor: pointer;
+}
+
+button:active {
+    border-color: #225622;
+    border-right-color: #83c783;
+    border-bottom-color: #83c783;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+#checkButton {
+    background: #2479d8;
+    border-color: #7ebaff;
+    border-right-color: #124477;
+    border-bottom-color: #124477;
+}
+
+#result {
+    margin-top: 17px;
+    font-size: 13px;
+    color: #27752b;
+    font-weight: bold;
+    min-height: 18px;
+}
+
+.footer {
+    background: #999;
+    padding: 10px;
+    text-align: center;
+    border-top: 3px solid #eee;
+    font-size: 10px;
+    color: #333;
+}
+
+.hidden { display: none !important; }
+
+.top-device {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px;
+    background: #eee;
+    border: 2px solid #fff;
+    font-size: 12px;
+    text-align: left;
+    margin-bottom: 18px;
+}
+
+.top-device span { overflow-wrap: anywhere; }
+
+.info-panel h2 {
+    margin: 0 0 10px;
+    font-size: 18px;
+}
+
+.info-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    border-top: 1px solid #aaa;
+    padding: 10px 2px;
+    font-size: 12px;
+}
+
+.info-line strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+    max-width: 65%;
+}
+
+.notice {
+    font-size: 10px;
+    line-height: 1.5;
+    color: #444;
+    margin-top: 14px;
+}
+
+.error { color: #b00020 !important; }
+.success { color: #24752b !important; }
+
+#loadingText {
+    margin-top: 18px;
+    font-weight: bold;
+    color: #245a9a;
+    min-height: 18px;
+}
+
+@media (max-width: 420px) {
+    .content { padding: 18px 13px; }
+    .header h1 { font-size: 30px; }
+    .info-line { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<div class="window">
+    <div class="header">
+        <h1>TT6S</h1>
+        <p>CLASSIC VERIFICATION SYSTEM</p>
+    </div>
+
+    <main class="content">
+
+        <section id="verifyScreen">
+            <div class="robot">
+                <h2>ARE YOU A ROBOT?</h2>
+                <p>Continue by completing the verification below.</p>
+            </div>
+
+            <label class="verify">
+                <input type="checkbox" id="consent">
+                <span>I am not a robot. I agree to continue to TT6S Device Checker.</span>
+            </label>
+
+            <button id="verifyButton" disabled>VERIFY</button>
+            <div id="verifyResult" role="status"></div>
+        </section>
+
+        <section id="deviceScreen" class="hidden">
+            <div class="top-device">
+                <span><b>Device:</b> <span id="topDevice">Detecting...</span></span>
+                <span><b>IP Address:</b> <span id="topIp">Not checked</span></span>
+            </div>
+
+            <div class="robot">
+                <h2>TT6S DEVICE CHECKER</h2>
+                <p>Press CHECK to run a 6-second browser scan.</p>
+            </div>
+
+            <div class="info-panel">
+                <h2>DEVICE INFORMATION</h2>
+                <div class="info-line"><span>Device</span><strong id="deviceName">Waiting...</strong></div>
+                <div class="info-line"><span>Browser FPS</span><strong id="fpsValue">Waiting...</strong></div>
+                <div class="info-line"><span>GPU</span><strong id="gpuValue">Waiting...</strong></div>
+                <div class="info-line"><span>CPU</span><strong id="cpuValue">Waiting...</strong></div>
+            </div>
+
+            <button id="checkButton">CHECK</button>
+            <div id="loadingText" role="status"></div>
+            <div id="scanResult" role="status"></div>
+
+            <p class="notice">
+                Privacy: Your public IP is requested from api.ipify.org and displayed here.
+                TT6S does not save or email it. Browser limits may prevent exact hardware
+                names from being detected. FPS is an estimate of browser rendering speed.
+            </p>
+        </section>
+    </main>
+
+    <div class="footer">TT6S © 2026 - CLASSIC EDITION</div>
+</div>
+
+<script>
+const consent = document.getElementById("consent");
+const verifyButton = document.getElementById("verifyButton");
+const verifyResult = document.getElementById("verifyResult");
+const verifyScreen = document.getElementById("verifyScreen");
+const deviceScreen = document.getElementById("deviceScreen");
+
+const checkButton = document.getElementById("checkButton");
+const loadingText = document.getElementById("loadingText");
+const scanResult = document.getElementById("scanResult");
+
+let visitorIpPromise = null;
+let visitorIp = null;
+
+function getDeviceType() {
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+        ? "Mobile" : "PC";
+}
+
+function getDeviceName() {
+    const ua = navigator.userAgent;
+
+    if (/iPhone/i.test(ua)) return "Apple iPhone";
+    if (/iPad/i.test(ua)) return "Apple iPad";
+    if (/Android/i.test(ua)) return "Android device";
+    if (/Windows/i.test(ua)) return "Windows PC";
+    if (/Macintosh|Mac OS X/i.test(ua)) return "Mac";
+    if (/Linux/i.test(ua)) return "Linux device";
+
+    return getDeviceType() + " (browser detected)";
+}
+
+function getGpuName() {
+    try {
+        const canvas = document.createElement("canvas");
+        const gl = canvas.getContext("webgl") ||
+                   canvas.getContext("experimental-webgl");
+
+        if (!gl) return "Not available";
+
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+
+        if (ext) {
+            return gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
+                || "Hidden by browser";
+        }
+
+        return "GPU details hidden by browser";
+    } catch (_) {
+        return "Not available";
+    }
+}
+
+function getCpuInfo() {
+    const cores = navigator.hardwareConcurrency;
+
+    return cores
+        ? "Logical cores: " + cores + " (model hidden)"
+        : "CPU details hidden by browser";
+}
+
+async function getVisitorIp() {
+    try {
+        const ownResponse = await fetch("/visitor-ip", {
+            cache: "no-store"
+        });
+
+        if (ownResponse.ok) {
+            const ownData = await ownResponse.json();
+
+            if (ownData.success && ownData.ip) {
+                return ownData.ip;
+            }
+        }
+    } catch (_) {}
+
+    const providers = [
+        async () => {
+            const response = await fetch(
+                "https://api.ipify.org?format=json",
+                {cache: "no-store"}
+            );
+
+            if (!response.ok) throw new Error("ipify failed");
+
+            const data = await response.json();
+
+            if (!data.ip) throw new Error("No IP");
+
+            return data.ip;
+        },
+
+        async () => {
+            const response = await fetch(
+                "https://api64.ipify.org?format=json",
+                {cache: "no-store"}
+            );
+
+            if (!response.ok) throw new Error("ipify64 failed");
+
+            const data = await response.json();
+
+            if (!data.ip) throw new Error("No IP");
+
+            return data.ip;
+        },
+
+        async () => {
+            const response = await fetch(
+                "https://ipwho.is/",
+                {cache: "no-store"}
+            );
+
+            if (!response.ok) throw new Error("ipwho failed");
+
+            const data = await response.json();
+
+            if (data.success === false || !data.ip) {
+                throw new Error("No IP");
+            }
+
+            return data.ip;
+        }
+    ];
+
+    for (const provider of providers) {
+        try {
+            return await Promise.race([
+                provider(),
+                new Promise((_, reject) =>
+                    setTimeout(
+                        () => reject(new Error("IP timeout")),
+                        4500
+                    )
+                )
+            ]);
+        } catch (_) {}
+    }
+
+    throw new Error("Could not detect public IP");
+}
+
+consent.addEventListener("change", () => {
+    verifyButton.disabled = !consent.checked;
+});
+
+verifyButton.addEventListener("click", async () => {
+    if (!consent.checked) return;
+
+    verifyButton.disabled = true;
+    verifyResult.className = "";
+    verifyResult.textContent = "VERIFYING...";
+
+    try {
+        const response = await fetch("/verify", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                consent: true,
+                device: getDeviceType()
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Verification failed");
+        }
+
+        verifyResult.textContent = "VERIFICATION SUCCESSFUL!";
+        verifyResult.className = "success";
+
+        setTimeout(() => {
+            verifyScreen.classList.add("hidden");
+            deviceScreen.classList.remove("hidden");
+
+            document.getElementById("topDevice").textContent =
+                getDeviceType();
+
+            document.getElementById("topIp").textContent =
+                "Detecting...";
+
+            visitorIpPromise = getVisitorIp()
+                .then(ip => {
+                    visitorIp = ip;
+                    document.getElementById("topIp").textContent = ip;
+                    return ip;
+                })
+                .catch(error => {
+                    document.getElementById("topIp").textContent =
+                        "Unavailable";
+                    throw error;
+                });
+        }, 2000);
+
+    } catch (error) {
+        verifyResult.textContent = "VERIFICATION FAILED: " + (error.message || "Server error");
+        verifyResult.className = "error";
+        verifyButton.disabled = false;
+    }
+});
+
+checkButton.addEventListener("click", async () => {
+    if (checkButton.disabled) return;
+
+    checkButton.disabled = true;
+    scanResult.textContent = "";
+    scanResult.className = "";
+    loadingText.textContent = "Loading.";
+
+    let frameCount = 0;
+    let measuring = true;
+
+    function countFrame() {
+        if (!measuring) return;
+        frameCount++;
+        requestAnimationFrame(countFrame);
+    }
+
+    requestAnimationFrame(countFrame);
+
+    const ipPromise = visitorIpPromise ||
+        Promise.reject(new Error("IP lookup not started"));
+
+    const dots = ["Loading.", "Loading..", "Loading..."];
+    let dotIndex = 0;
+
+    const animation = setInterval(() => {
+        loadingText.textContent = dots[dotIndex % dots.length];
+        dotIndex++;
+    }, 500);
+
+    await new Promise(resolve => setTimeout(resolve, 6000));
+
+    clearInterval(animation);
+    measuring = false;
+
+    let ip;
+
+    try {
+        ip = await ipPromise;
+    } catch (_) {
+        document.getElementById("topIp").textContent = "Unavailable";
+        loadingText.textContent = "";
+        scanResult.textContent = "ERROR 476";
+        scanResult.className = "error";
+        checkButton.disabled = false;
+        return;
+    }
+
+    visitorIp = ip;
+    document.getElementById("topIp").textContent = ip;
+
+    document.getElementById("deviceName").textContent =
+        getDeviceName();
+
+    document.getElementById("fpsValue").textContent =
+        Math.round(frameCount / 6) + " FPS (estimated)";
+
+    document.getElementById("gpuValue").textContent =
+        getGpuName();
+
+    document.getElementById("cpuValue").textContent =
+        getCpuInfo();
+
+    loadingText.textContent = "";
+    scanResult.textContent = "SCAN COMPLETE";
+    scanResult.className = "success";
+    checkButton.disabled = false;
+});
+
+
+</script>
+
+</body>
+</html>
